@@ -174,6 +174,14 @@ author: "Dave Gallant"
 - **Node modules** are mounted into Hugo's asset pipeline via `config.yaml`
   module mounts
 
+## Git Workflow
+
+- This repo does not use pull requests. Push changes directly to `main`; do not
+  create feature branches or open PRs.
+- Pushes to `main` trigger the CI deploy, so run `just lint` and `just build`
+  before pushing.
+- Commit messages follow Conventional Commits (`<type>(<scope>): <summary>`).
+
 ## Dependency Management
 
 - **Renovate** is configured (`renovate.json`) to run on weekends
