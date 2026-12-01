@@ -1,6 +1,11 @@
 <!-- Umami Analytics -->
-<script
-  defer
-  src="https://umami.davegallant.ca/script.js"
-  data-website-id="e8adafba-b892-4dad-a139-2bd61fe5fab9"
-></script>
+<script>
+  // Load analytics after the page has finished loading, so a slow or blocked
+  // analytics request can never hold up the page itself.
+  window.addEventListener("load", function () {
+    const script = document.createElement("script");
+    script.src = "https://umami.davegallant.ca/script.js";
+    script.dataset.websiteId = "e8adafba-b892-4dad-a139-2bd61fe5fab9";
+    document.head.appendChild(script);
+  });
+</script>
