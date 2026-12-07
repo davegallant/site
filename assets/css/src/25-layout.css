@@ -30,7 +30,7 @@ footer {
   grid-area: footer;
 }
 
-/* Full-bleed triangular texture below the footer. */
+/* Full-bleed low-poly mountains below the footer. */
 .edge-art {
   height: 72px;
   pointer-events: none;
@@ -39,19 +39,13 @@ footer {
 
 .edge-art--bottom {
   grid-area: art-bottom;
-  height: 160px;
-  transform: rotate(180deg);
+  height: 140px;
 }
 
 .edge-art canvas {
   display: block;
   height: 100%;
   width: 100%;
-}
-
-.edge-art--bottom canvas {
-  height: 260px;
-  transform: translateY(-100px);
 }
 
 main,
@@ -78,11 +72,6 @@ footer {
 
 @media (width <= 768px) {
   .edge-art--bottom {
-    height: 120px;
-  }
-
-  .edge-art--bottom canvas {
-    height: 190px;
-    transform: translateY(-70px);
+    height: 105px;
   }
 }

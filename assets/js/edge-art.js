@@ -1,4 +1,5 @@
-// Shared vertices make the triangular shoreline flex as one connected surface.
+// Low-poly mountain ranges whose shared vertices flex gently, so each range
+// moves as one connected surface.
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const colorScheme = matchMedia("(prefers-color-scheme: dark)");
 const palettes = {
@@ -18,15 +19,150 @@ function noise(x, y) {
   return value - Math.floor(value);
 }
 
+// Smooth 1D value noise in [0, 1], for a natural ridge line.
+function smoothNoise(x, seed) {
+  const i = Math.floor(x);
+  const t = x - i;
+  const s = t * t * (3 - 2 * t);
+  return noise(i, seed) * (1 - s) + noise(i + 1, seed) * s;
+}
+
+// Peaks come from folded noise (sharp crests, round valleys) over a broad
+// swell, which reads as mountains rather than rolling hills.
+function ridgeNoise(x, seed) {
+  const broad = smoothNoise(x / 260, seed);
+  const crest = 1 - Math.abs(smoothNoise(x / 115, seed + 1) * 2 - 1);
+  return broad * 0.4 + crest ** 2 * 0.6;
+}
+
+// The far range is taller, calmer and faded toward the page background,
+// which reads as depth. Fading by mixing (not alpha) avoids visible seams.
+const layers = [
+  { seed: 7, top: 0.02, amp: 0.68, fade: 0.55, lift: 0.25, drift: 0.6 },
+  { seed: 3, top: 0.22, amp: 0.62, fade: 0, lift: 0, drift: 1 },
+];
+
+function background() {
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue("--bg")
+    .trim();
+  return /^#[0-9a-f]{6}$/i.test(value)
+    ? [1, 3, 5].map((channel) =>
+        parseInt(value.slice(channel, channel + 2), 16),
+      )
+    : null;
+}
+
+const snow = [226, 236, 244];
+const snowLine = 0.3;
+
+function shadeColor(palette, shade) {
+  const scaled = Math.max(0, Math.min(1, shade)) * (palette.length - 1);
+  const low = Math.floor(scaled);
+  const high = Math.min(low + 1, palette.length - 1);
+  const blend = scaled - low;
+  return palette[low].map((from, channel) =>
+    Math.round(from + (palette[high][channel] - from) * blend),
+  );
+}
+
 document.querySelectorAll(".edge-art canvas").forEach((canvas) => {
   const context = canvas.getContext("2d");
   if (!context) return;
-  const offset = canvas.parentElement.classList.contains("edge-art--bottom")
-    ? 17
-    : 0;
   let visible = false;
   let frame = 0;
   let lastDraw = -Infinity;
+
+  function drawLayer(layer, width, height, size, time, palette, bg) {
+    const rowHeight = size * 0.8;
+    const columns = Math.ceil(width / size) + 3;
+    const rows = Math.max(3, Math.ceil(height / rowHeight) + 1);
+    const ridge = (x) =>
+      height * (layer.top + layer.amp * (1 - ridgeNoise(x, layer.seed)));
+    const driftTime = time * layer.drift;
+
+    // Row 0 sits on the ridge; lower rows are spread evenly down to just
+    // past the bottom edge, so peaks get taller facets than valleys.
+    const points = [];
+    for (let row = 0; row < rows; row++) {
+      points[row] = [];
+      for (let col = 0; col < columns; col++) {
+        const restX = (col - 1 + (row % 2) * 0.5) * size;
+        const top = ridge(restX);
+        const restY = top + ((height + rowHeight - top) * row) / (rows - 1);
+        const phase = noise(col + layer.seed, row) * Math.PI * 2;
+        // Keep the silhouette steady; let the interior flex more.
+        const sway = row === 0 ? 0.08 : 0.2;
+        points[row][col] = {
+          row,
+          restY,
+          x: restX + Math.sin(driftTime * 0.3 + phase) * size * sway,
+          y:
+            restY +
+            Math.cos(driftTime * 0.24 + phase * 1.7) *
+              rowHeight *
+              (row === 0 ? 0.06 : 0.18),
+        };
+      }
+    }
+
+    function triangle(a, b, c, seed) {
+      const x = (a.x + b.x + c.x) / 3;
+      const y = (a.y + b.y + c.y) / 3;
+      const depth = (a.restY + b.restY + c.restY) / 3 / height;
+      const shimmer = Math.sin(x / 180 + y / 90 - time * 0.34);
+      // Lighter toward the peaks, alternating facets for a cut-stone look,
+      // plus per-facet variation and a slow travelling shimmer.
+      const shade =
+        0.75 -
+        depth * 0.5 +
+        (seed % 2) * 0.12 +
+        (noise(seed, layer.seed + 3) - 0.5) * 0.3 +
+        shimmer * 0.06 +
+        layer.lift;
+      let rgb = shadeColor(palette, shade);
+      // Dust the highest summits with snow.
+      const peak = Math.min(a.restY, b.restY, c.restY) / height;
+      if (peak < snowLine && Math.min(a.row, b.row, c.row) === 0) {
+        const amount = Math.min(1, (snowLine - peak) / 0.12) * 0.55;
+        rgb = rgb.map((value, channel) =>
+          Math.round(value + (snow[channel] - value) * amount),
+        );
+      }
+      if (bg && layer.fade) {
+        rgb = rgb.map((value, channel) =>
+          Math.round(value + (bg[channel] - value) * layer.fade),
+        );
+      }
+      context.fillStyle = `rgb(${rgb.join(",")})`;
+      context.strokeStyle = context.fillStyle;
+      context.beginPath();
+      context.moveTo(a.x, a.y);
+      context.lineTo(b.x, b.y);
+      context.lineTo(c.x, c.y);
+      context.closePath();
+      context.fill();
+      context.stroke();
+    }
+
+    context.lineWidth = 0.6;
+    for (let row = 0; row < rows - 1; row++) {
+      for (let col = 0; col < columns - 1; col++) {
+        const a = points[row][col];
+        const b = points[row][col + 1];
+        const c = points[row + 1][col];
+        const d = points[row + 1][col + 1];
+        const seed = row * columns + col;
+        if (row % 2) {
+          triangle(a, b, d, seed * 2);
+          triangle(a, d, c, seed * 2 + 1);
+        } else {
+          triangle(a, b, c, seed * 2);
+          triangle(b, d, c, seed * 2 + 1);
+        }
+      }
+    }
+  }
 
   function draw(now) {
     frame = 0;
@@ -51,82 +187,15 @@ document.querySelectorAll(".edge-art canvas").forEach((canvas) => {
     const theme = document.documentElement.dataset.theme;
     const dark = theme === "dark" || (theme !== "light" && colorScheme.matches);
     const palette = palettes[dark ? "dark" : "light"];
-    const time = (reducedMotion.matches ? 0 : now / 1000) + offset;
-    const driftTime = time * (offset ? 1 : 1.6);
+    const time = (reducedMotion.matches ? 0 : now / 1000) + 17;
     const size = width < 768 ? 48 : 64;
-    const rowHeight = size * 0.8;
-    const columns = Math.ceil(width / size) + 3;
-    const rows = Math.ceil(height / rowHeight) + (offset ? 2 : 3);
-    const points = [];
-    for (let row = 0; row < rows; row++) {
-      points[row] = [];
-      for (let col = 0; col < columns; col++) {
-        const phase = noise(col + offset, row) * Math.PI * 2;
-        points[row][col] = {
-          restX: (col - 1 + (row % 2) * 0.5) * size,
-          restY: (row - 1) * rowHeight,
-          x:
-            (col - 1 + (row % 2) * 0.5) * size +
-            Math.sin(driftTime * 0.3 + phase) * size * 0.2,
-          y:
-            (row - 1) * rowHeight +
-            Math.cos(driftTime * 0.24 + phase * 1.7) * rowHeight * 0.23,
-        };
-      }
-    }
-    function triangle(a, b, c, seed) {
-      const x = (a.x + b.x + c.x) / 3;
-      const y = (a.y + b.y + c.y) / 3;
-      const restX = (a.restX + b.restX + c.restX) / 3;
-      const restY = (a.restY + b.restY + c.restY) / 3;
-      const shore =
-        height * 0.65 +
-        Math.sin(restX / 145 + offset) * 15 +
-        Math.sin(restX / 59 - offset) * 9;
-      if (offset && restY > shore) return;
-      const shimmer = Math.sin(x / 180 + y / 90 - time * 0.34);
-      const variation = noise(seed, offset + 3);
-      const baseShade = variation * 0.65 + (shimmer + 1) * 0.175;
-      // Give the two facets in each header cell distinct shade ranges, so
-      // neighboring triangles don't disappear into a single flat patch.
-      const headerShade = (seed % 2) * 0.42 + baseShade * 0.36 + 0.11;
-      const shade = (offset ? baseShade : headerShade) * (palette.length - 1);
-      const low = Math.floor(shade);
-      const high = Math.min(low + 1, palette.length - 1);
-      const blend = shade - low;
-      const rgb = palette[low].map((from, channel) => {
-        const to = palette[high][channel];
-        return Math.round(from + (to - from) * blend);
-      });
-      context.fillStyle = `rgb(${rgb.join(",")})`;
-      context.strokeStyle = context.fillStyle;
-      context.lineWidth = 0.6;
-      context.beginPath();
-      context.moveTo(a.x, a.y);
-      context.lineTo(b.x, b.y);
-      context.lineTo(c.x, c.y);
-      context.closePath();
-      context.fill();
-      context.stroke();
-    }
-    for (let row = 0; row < rows - 1; row++) {
-      for (let col = 0; col < columns - 1; col++) {
-        const a = points[row][col];
-        const b = points[row][col + 1];
-        const c = points[row + 1][col];
-        const d = points[row + 1][col + 1];
-        const seed = row * columns + col;
-        if (row % 2) {
-          triangle(a, b, d, seed * 2);
-          triangle(a, d, c, seed * 2 + 1);
-        } else {
-          triangle(a, b, c, seed * 2);
-          triangle(b, d, c, seed * 2 + 1);
-        }
-      }
+    const bg = background();
+    for (const layer of layers) {
+      drawLayer(layer, width, height, size, time, palette, bg);
     }
     if (!reducedMotion.matches) frame = requestAnimationFrame(draw);
   }
+
   function start() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
