@@ -13,7 +13,7 @@ build: deps clean
 # Run all linters (prettier, eslint, stylelint)
 lint: deps
   npx prettier --check .
-  npx eslint assets/js/dark-mode.js assets/js/prism.js assets/js/menu.js assets/js/edge-art.js
+  npx eslint assets/js/dark-mode.js assets/js/prism.js assets/js/menu.js
   npx stylelint "assets/css/src/*.css"
 
 clean:

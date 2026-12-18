@@ -3,9 +3,8 @@
   grid-template-areas:
     "header"
     "main"
-    "footer"
-    "art-bottom";
-  grid-template-rows: auto 1fr auto auto;
+    "footer";
+  grid-template-rows: auto 1fr auto;
   min-height: 100vh;
   min-height: 100dvh;
 }
@@ -30,24 +29,6 @@ footer {
   grid-area: footer;
 }
 
-/* Full-bleed low-poly mountains below the footer. */
-.edge-art {
-  height: 72px;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.edge-art--bottom {
-  grid-area: art-bottom;
-  height: 140px;
-}
-
-.edge-art canvas {
-  display: block;
-  height: 100%;
-  width: 100%;
-}
-
 main,
 footer {
   margin: 0.5em 1.1em;
@@ -67,11 +48,5 @@ footer {
 
   @media (--lg) {
     display: flex;
-  }
-}
-
-@media (width <= 768px) {
-  .edge-art--bottom {
-    height: 105px;
   }
 }

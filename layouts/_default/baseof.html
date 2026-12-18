@@ -11,14 +11,6 @@
         {{ partial "sidebar.html" . }}
       </main>
       {{ partial "footer.html" . }}
-      <div class="edge-art edge-art--bottom" aria-hidden="true">
-        <canvas></canvas>
-      </div>
     </div>
-    {{ $edge := resources.Get "js/edge-art.js" | js.Build (dict "target" "es6" "minify" hugo.IsProduction) }}
-    {{ if hugo.IsProduction }}
-      {{ $edge = $edge | fingerprint "sha512" }}
-    {{ end }}
-    <script defer src="{{ $edge.RelPermalink }}"></script>
   </body>
 </html>

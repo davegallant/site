@@ -23,7 +23,7 @@
   --primary: var(--blue1);
   --primary-alt: var(--blue2);
 
-  /* Header horizon: the footer's mountain slate, faded into the page. */
+  /* Header horizon: mountain slate, faded into the page. */
   --header-bg: color-mix(in srgb, #49758e 7%, var(--bg));
   --ridge-far: color-mix(in srgb, #49758e 16%, var(--bg));
   --ridge-near: color-mix(in srgb, #3d6581 28%, var(--bg));
