@@ -3,6 +3,9 @@
   {{ partial "head/head.html" . }}
   <body>
     <div class="layout">
+      <div class="edge-art" aria-hidden="true">
+        <canvas></canvas>
+      </div>
       {{ partialCached "header.html" . .RelPermalink }}
       <main>
         <div class="content">
@@ -12,5 +15,10 @@
       </main>
       {{ partial "footer.html" . }}
     </div>
+    {{ $edge := resources.Get "js/edge-art.js" | js.Build (dict "target" "es6" "minify" hugo.IsProduction) }}
+    {{ if hugo.IsProduction }}
+      {{ $edge = $edge | fingerprint "sha512" }}
+    {{ end }}
+    <script defer src="{{ $edge.RelPermalink }}"></script>
   </body>
 </html>
