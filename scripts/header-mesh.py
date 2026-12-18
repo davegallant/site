@@ -20,7 +20,7 @@ themes = {
     "dark": dict(
         fills=["#262637", "#272738", "#252536", "#28283a"],
         line="#7fa6c9",
-        line_opacity=0.08,
+        line_opacity=0.14,
     ),
 }
 
