@@ -6,9 +6,9 @@
 import random
 import sys
 
-W, H = 1600, 58  # H matches the header's height; CSS stretches to fit
+W, H = 1600, 48  # H matches the header's height; CSS stretches to fit
 COLS = 34  # mesh columns per tile
-ROWS = 4  # mesh rows from top to bottom
+ROWS = 3  # mesh rows from top to bottom
 
 # Fills and lines stay within a few shades of the header background.
 themes = {
