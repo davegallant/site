@@ -23,10 +23,9 @@
   --primary: var(--blue1);
   --primary-alt: var(--blue2);
 
-  /* Header horizon: mountain slate, faded into the page. */
-  --header-bg: color-mix(in srgb, #49758e 7%, var(--bg));
-  --ridge-far: color-mix(in srgb, #49758e 16%, var(--bg));
-  --ridge-near: color-mix(in srgb, #3d6581 28%, var(--bg));
+  /* Header background: the mesh fills in scripts/header-mesh.py sit near it. */
+  --header-bg: #e1e1e8;
+  --header-mesh: url("/img/header-mesh-light.svg");
 
   /* Code token colors: same hues as above, recalibrated for AA contrast
      against --bg1 (the code block background), which is darker/more
@@ -60,9 +59,8 @@
     --primary: var(--blue1);
     --primary-alt: var(--blue2);
 
-    --header-bg: color-mix(in srgb, #304354 30%, var(--bg));
-    --ridge-far: color-mix(in srgb, #486a81 30%, var(--bg));
-    --ridge-near: color-mix(in srgb, #3c556b 55%, var(--bg));
+    --header-bg: #262637;
+    --header-mesh: url("/img/header-mesh-dark.svg");
 
     --code-comment: #848484;
     --code-string: #9ece6a;
@@ -92,9 +90,8 @@
   --primary: var(--blue1);
   --primary-alt: var(--blue2);
 
-  --header-bg: color-mix(in srgb, #304354 30%, var(--bg));
-  --ridge-far: color-mix(in srgb, #486a81 30%, var(--bg));
-  --ridge-near: color-mix(in srgb, #3c556b 55%, var(--bg));
+  --header-bg: #262637;
+  --header-mesh: url("/img/header-mesh-dark.svg");
 
   --code-comment: #848484;
   --code-string: #9ece6a;
