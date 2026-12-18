@@ -43,6 +43,12 @@ header {
   display: flex;
   font-weight: 500;
   grid-area: heading;
+
+  &::before {
+    color: var(--primary);
+    content: "$";
+    margin-right: 0.6em;
+  }
 }
 
 /*! purgecss start ignore */
